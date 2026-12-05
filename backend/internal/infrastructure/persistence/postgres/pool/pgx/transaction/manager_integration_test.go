@@ -1,3 +1,5 @@
+//go:build integration
+
 package transaction_test
 
 import (

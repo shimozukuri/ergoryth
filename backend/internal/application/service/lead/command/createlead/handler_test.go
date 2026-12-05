@@ -1,3 +1,5 @@
+//go:build unit
+
 package createlead_test
 
 import (

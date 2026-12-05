@@ -26,30 +26,43 @@ message CreateLeadRequest {
   };
 
   string name = 1 [
-    (buf.validate.field).string = {
-      min_len: 2
-      max_len: 100
-      pattern: "^[\\p{L} -]*\\p{L}[\\p{L} -]*$"
+    (buf.validate.field).cel = {
+      id: "name_constraints"
+      message: "invalid 'Name' format: must be 2-100 characters and contain only letters, spaces or hyphens"
+      expression: "size(this) >= 2 && size(this) <= 100 && this.matches('^[\\\\p{L} -]*\\\\p{L}[\\\\p{L} -]*$')"
     }
   ];
 
   optional string email = 2 [
-    (buf.validate.field).string = {
-      email: true
-      max_len: 254
+    (buf.validate.field).cel = {
+      id: "email_constraints"
+      message: "invalid 'Email' format: must be a valid email address of at most 254 characters"
+      expression: "size(this) <= 254 && this.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$')"
     }
   ];
 
   optional string phone = 3 [
-    (buf.validate.field).string.pattern = "^7[0-9]{10}$"
+    (buf.validate.field).cel = {
+      id: "phone_format"
+      message: "invalid 'Phone' format"
+      expression: "this.matches('^7[0-9]{10}$')"
+    }
   ];
 
   optional string company = 4 [
-    (buf.validate.field).string.max_len = 150
+    (buf.validate.field).cel = {
+      id: "company_max_length"
+      message: "invalid 'Company': maximum length is 150 characters"
+      expression: "size(this) <= 150"
+    }
   ];
 
   optional string message = 5 [
-    (buf.validate.field).string.max_len = 2000
+    (buf.validate.field).cel = {
+      id: "message_max_length"
+      message: "invalid 'Message': maximum length is 2000 characters"
+      expression: "size(this) <= 2000"
+    }
   ];
 }
 

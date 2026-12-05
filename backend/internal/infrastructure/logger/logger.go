@@ -27,7 +27,7 @@ func NewLogger(conf Config) *slog.Logger {
 	}
 
 	return slog.New(handler).With(
-		"service", "business-consulting",
+		"service", "ergoryth",
 		"environment", conf.Env,
 	)
 }

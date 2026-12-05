@@ -48,14 +48,13 @@ func (c *leadServiceClient) CreateLead(ctx context.Context, in *CreateLeadReques
 }
 
 // LeadServiceServer is the server API for LeadService service.
-// All implementations must embed UnimplementedLeadServiceServer
+// All implementations should embed UnimplementedLeadServiceServer
 // for forward compatibility.
 type LeadServiceServer interface {
 	CreateLead(context.Context, *CreateLeadRequest) (*CreateLeadResponse, error)
-	mustEmbedUnimplementedLeadServiceServer()
 }
 
-// UnimplementedLeadServiceServer must be embedded to have
+// UnimplementedLeadServiceServer should be embedded to have
 // forward compatible implementations.
 //
 // NOTE: this should be embedded by value instead of pointer to avoid a nil
@@ -65,8 +64,7 @@ type UnimplementedLeadServiceServer struct{}
 func (UnimplementedLeadServiceServer) CreateLead(context.Context, *CreateLeadRequest) (*CreateLeadResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateLead not implemented")
 }
-func (UnimplementedLeadServiceServer) mustEmbedUnimplementedLeadServiceServer() {}
-func (UnimplementedLeadServiceServer) testEmbeddedByValue()                     {}
+func (UnimplementedLeadServiceServer) testEmbeddedByValue() {}
 
 // UnsafeLeadServiceServer may be embedded to opt out of forward compatibility for this service.
 // Use of this interface is not recommended, as added methods to LeadServiceServer will

@@ -12,6 +12,7 @@ import (
 
 type Executor struct {
 	DBTX
+	pool      *pgxpool.Pool
 	opTimeout time.Duration
 }
 
@@ -59,16 +60,25 @@ func NewExecutor(
 	}
 
 	return &Executor{
-		pool,
-		conf.Timeout,
+		DBTX:      pool,
+		pool:      pool,
+		opTimeout: conf.Timeout,
 	}, nil
 }
 
 func (p *Executor) WithTx(tx pgx.Tx) *Executor {
 	return &Executor{
-		tx,
-		p.opTimeout,
+		DBTX:      tx,
+		opTimeout: p.opTimeout,
 	}
+}
+
+func (p *Executor) Close() {
+	if p == nil || p.pool == nil {
+		return
+	}
+
+	p.pool.Close()
 }
 
 func (p *Executor) OpTimeout() time.Duration {

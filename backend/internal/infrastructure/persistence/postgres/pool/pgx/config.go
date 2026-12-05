@@ -12,7 +12,7 @@ type Config struct {
 	Port     int16         `envconfig:"PORT" default:"5432"`
 	User     string        `envconfig:"USER" required:"true"`
 	Password string        `envconfig:"PASSWORD" required:"true"`
-	Database string        `envconfig:"DATABASE" required:"true"`
+	Database string        `envconfig:"DB" required:"true"`
 	Timeout  time.Duration `envconfig:"TIMEOUT" required:"true"`
 }
 
@@ -33,8 +33,7 @@ func NewConfigMust() Config {
 	conf, err := NewConfig()
 
 	if err != nil {
-		err = fmt.Errorf("get Postgres connection pool config: %w", err)
-		panic(err)
+		panic(fmt.Errorf("get Postgres connection pool config: %w", err))
 	}
 
 	return conf

@@ -148,14 +148,18 @@ var File_ergoryth_leads_v1_service_proto protoreflect.FileDescriptor
 
 const file_ergoryth_leads_v1_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1fergoryth/leads/v1/service.proto\x12\x11ergoryth.leads.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a!ergoryth/common/leads/v1/id.proto\"\xff\x02\n" +
-	"\x11CreateLeadRequest\x12:\n" +
-	"\x04name\x18\x01 \x01(\tB&\xbaH#r!\x10\x02\x18d2\x1b^[\\p{L} -]*\\p{L}[\\p{L} -]*$R\x04name\x12%\n" +
-	"\x05email\x18\x02 \x01(\tB\n" +
-	"\xbaH\ar\x05\x18\xfe\x01`\x01H\x00R\x05email\x88\x01\x01\x12.\n" +
-	"\x05phone\x18\x03 \x01(\tB\x13\xbaH\x10r\x0e2\f^7[0-9]{10}$H\x01R\x05phone\x88\x01\x01\x12'\n" +
-	"\acompany\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\x96\x01H\x02R\acompany\x88\x01\x01\x12'\n" +
-	"\amessage\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\xd0\x0fH\x03R\amessage\x88\x01\x01:Y\xbaHV\x1aT\n" +
+	"\x1fergoryth/leads/v1/service.proto\x12\x11ergoryth.leads.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a!ergoryth/common/leads/v1/id.proto\"\xd5\a\n" +
+	"\x11CreateLeadRequest\x12\xe4\x01\n" +
+	"\x04name\x18\x01 \x01(\tB\xcf\x01\xbaH\xcb\x01\xba\x01\xc7\x01\n" +
+	"\x10name_constraints\x12[invalid 'Name' format: must be 2-100 characters and contain only letters, spaces or hyphens\x1aVsize(this) >= 2 && size(this) <= 100 && this.matches('^[\\\\p{L} -]*\\\\p{L}[\\\\p{L} -]*$')R\x04name\x12\xe0\x01\n" +
+	"\x05email\x18\x02 \x01(\tB\xc4\x01\xbaH\xc0\x01\xba\x01\xbc\x01\n" +
+	"\x11email_constraints\x12Oinvalid 'Email' format: must be a valid email address of at most 254 characters\x1aVsize(this) <= 254 && this.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$')H\x00R\x05email\x88\x01\x01\x12e\n" +
+	"\x05phone\x18\x03 \x01(\tBJ\xbaHG\xba\x01D\n" +
+	"\fphone_format\x12\x16invalid 'Phone' format\x1a\x1cthis.matches('^7[0-9]{10}$')H\x01R\x05phone\x88\x01\x01\x12\x81\x01\n" +
+	"\acompany\x18\x04 \x01(\tBb\xbaH_\xba\x01\\\n" +
+	"\x12company_max_length\x123invalid 'Company': maximum length is 150 characters\x1a\x11size(this) <= 150H\x02R\acompany\x88\x01\x01\x12\x83\x01\n" +
+	"\amessage\x18\x05 \x01(\tBd\xbaHa\xba\x01^\n" +
+	"\x12message_max_length\x124invalid 'Message': maximum length is 2000 characters\x1a\x12size(this) <= 2000H\x03R\amessage\x88\x01\x01:Y\xbaHV\x1aT\n" +
 	"\x10contact_required\x12\x1aEmail or phone is required\x1a$this.email != '' || this.phone != ''B\b\n" +
 	"\x06_emailB\b\n" +
 	"\x06_phoneB\n" +
