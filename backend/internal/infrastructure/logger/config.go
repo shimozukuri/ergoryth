@@ -23,8 +23,7 @@ func NewConfig() (Config, error) {
 func NewConfigMust() Config {
 	conf, err := NewConfig()
 	if err != nil {
-		err = fmt.Errorf("get Logger config: %w", err)
-		panic(err)
+		panic(fmt.Errorf("get Logger config: %w", err))
 	}
 
 	return conf

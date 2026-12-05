@@ -11,7 +11,7 @@ import (
 	grpc "google.golang.org/grpc"
 )
 
-//go:generate implgen --src service_grpc.pb.go --interface-name LeadServiceServer --mod-relative --dst
+//go:generate implgen --src service_grpc.pb.go --interface-name LeadServiceServer --mod-relative --dst internal/delivery/api
 
 //go:embed service.swagger.json
 var Swagger []byte

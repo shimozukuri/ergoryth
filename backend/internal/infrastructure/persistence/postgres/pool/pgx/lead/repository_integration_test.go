@@ -1,3 +1,5 @@
+//go:build integration
+
 package lead_test
 
 import (

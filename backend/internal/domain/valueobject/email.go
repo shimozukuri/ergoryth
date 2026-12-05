@@ -2,7 +2,7 @@ package valueobject
 
 import (
 	"fmt"
-	"net/mail"
+	"regexp"
 	"strings"
 
 	internalerrors "github.com/shimozukuri/ergoryth/backend/internal/errors"
@@ -33,12 +33,13 @@ func validateEmail(value string) error {
 		)
 	}
 
-	addr, err := mail.ParseAddress(value)
-	if err != nil || addr.Address != value {
+	re := regexp.MustCompile(`^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$`)
+
+	if len(value) > 254 || !re.MatchString(value) {
 		return fmt.Errorf(
-			"invalid 'Email' format: %w: %v'",
+			"invalid 'Email' format: %w': %s",
 			internalerrors.ErrInvalidArgument,
-			err,
+			value,
 		)
 	}
 

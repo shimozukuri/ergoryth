@@ -1,4 +1,5 @@
 version: v2
+clean: true
 
 plugins:
   - local: protoc-gen-go
@@ -7,14 +8,19 @@ plugins:
 
   - local: protoc-gen-go-grpc
     out: backend/internal/generated/pb
-    opt: paths=source_relative
+    opt:
+      - paths=source_relative
+      - require_unimplemented_servers=false
 
   - local: protoc-gen-grpc-gateway
     out: backend/internal/generated/pb
     opt: paths=source_relative
 
   - local: protoc-gen-openapiv2
-    out: backend/internal/generated/openapi
+    out: backend/internal/generated/pb
 
   - local: protoc-gen-goclay
     out: backend/internal/generated/pb
+    opt:
+      - paths=source_relative
+      - dst=internal/delivery/api

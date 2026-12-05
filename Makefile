@@ -22,17 +22,18 @@ backend-run:
 	@cd backend && \
 	go run ./cmd/ergoryth
 
-integration-tests-run:
+backend-tests-unit:
+	@cd ./backend && go test -tags=unit ./...
+
+backend-tests-integration:
 	@$(MAKE) env-port-forwarder
 	@trap '$(MAKE) -C "$(CURDIR)" env-port-close' EXIT; \
-	cd ./backend/internal/infrastructure/persistence/postgres/pool/pgx && \
-	go test ./...
+	cd ./backend && go test -tags=integration ./...
 
-unit-tests-run:
-	@cd ./backend/internal/application/service/ && \
-	go test ./...
+backend-tests-functional:
+	@cd ./backend && go test -tags=functional ./...
 
-tests-run:
+backend-tests:
 	@$(MAKE) integration-tests-run
 	@$(MAKE) unit-tests-run
 
