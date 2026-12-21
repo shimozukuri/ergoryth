@@ -8,13 +8,16 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/shimozukuri/ergoryth/backend/internal/application/outbox/worker"
 	"github.com/shimozukuri/ergoryth/backend/internal/application/service/lead/command/createlead"
 	"github.com/shimozukuri/ergoryth/backend/internal/config"
 	"github.com/shimozukuri/ergoryth/backend/internal/delivery/api/leadserviceserver"
-	server2 "github.com/shimozukuri/ergoryth/backend/internal/delivery/grpc/server"
-	"github.com/shimozukuri/ergoryth/backend/internal/delivery/http/server"
+	grpcserver "github.com/shimozukuri/ergoryth/backend/internal/delivery/grpc/server"
+	httpserver "github.com/shimozukuri/ergoryth/backend/internal/delivery/http/server"
 	"github.com/shimozukuri/ergoryth/backend/internal/infrastructure/logger"
+	"github.com/shimozukuri/ergoryth/backend/internal/infrastructure/notification/email"
 	"github.com/shimozukuri/ergoryth/backend/internal/infrastructure/persistence/postgres/pool/pgx"
+	"github.com/shimozukuri/ergoryth/backend/internal/infrastructure/persistence/postgres/pool/pgx/outbox"
 	"github.com/shimozukuri/ergoryth/backend/internal/infrastructure/persistence/postgres/pool/pgx/transaction"
 	"google.golang.org/grpc/reflection"
 )
@@ -50,8 +53,8 @@ func main() {
 
 	leadService := leadserviceserver.NewImplementation(createLeadHandler)
 
-	grpcConf := server2.NewConfigMust()
-	grpcServer := server2.NewServerMust(
+	grpcConf := grpcserver.NewConfigMust()
+	grpcServer := grpcserver.NewServerMust(
 		log,
 		grpcConf.Port,
 		leadService,
@@ -59,9 +62,10 @@ func main() {
 
 	reflection.Register(grpcServer.Server)
 
-	httpConf := server.NewConfigMust()
-	httpServer := server.NewServerMust(
+	httpConf := httpserver.NewConfigMust()
+	httpServer := httpserver.NewServerMust(
 		log,
+		pool.Ping,
 		httpConf.Port,
 		httpConf.ReadHeaderTimeout,
 		httpConf.ReadTimeout,
@@ -70,7 +74,21 @@ func main() {
 		leadService,
 	)
 
-	serveErr := make(chan serveResult, 1)
+	outboxRepository := outbox.NewRepository(pool)
+
+	emailSender := email.NewSender(email.NewConfigMust())
+
+	outboxWorker, err := worker.NewWorker(
+		log,
+		outboxRepository,
+		emailSender,
+		worker.NewConfigMust(),
+	)
+	if err != nil {
+		panic(fmt.Errorf("create outbox worker: %w", err))
+	}
+
+	serveErr := make(chan serveResult, 3)
 
 	go func() {
 		serveErr <- serveResult{
@@ -86,6 +104,13 @@ func main() {
 		}
 	}()
 
+	go func() {
+		serveErr <- serveResult{
+			name: "outbox worker",
+			err:  outboxWorker.Run(ctx),
+		}
+	}()
+
 	var received int
 	var serveFailure error
 
@@ -98,19 +123,27 @@ func main() {
 
 		if result.err != nil {
 			serveFailure = fmt.Errorf(
-				"%s server failed: %w",
+				"%s failed: %w",
 				result.name,
 				result.err,
 			)
-		} else {
+		} else if ctx.Err() == nil {
 			serveFailure = fmt.Errorf(
-				"%s server stopped unexpectedly",
+				"%s stopped unexpectedly",
 				result.name,
 			)
 		}
 
-		log.Error("server stopped", slog.String("server", result.name))
+		if serveFailure != nil {
+			log.Error(
+				"component stopped",
+				slog.String("component", result.name),
+				slog.Any("error", serveFailure),
+			)
+		}
 	}
+
+	cancel()
 
 	log.Info("stopping application")
 
@@ -134,11 +167,16 @@ func main() {
 		}
 	}
 
+	select {
+	case <-grpcStopped:
+	case <-shutdownCtx.Done():
+		grpcServer.Server.Stop()
+		<-grpcStopped
+	}
+
 	shutdownCancel()
 
-	<-grpcStopped
-
-	for received < 2 {
+	for received < 3 {
 		result := <-serveErr
 		received++
 
