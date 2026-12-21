@@ -4,6 +4,8 @@ package server_test
 
 import (
 	"context"
+	"io"
+	"log/slog"
 	"net"
 	"strings"
 	"testing"
@@ -12,6 +14,7 @@ import (
 	"github.com/shimozukuri/ergoryth/backend/internal/application/service/lead/command/createlead"
 	"github.com/shimozukuri/ergoryth/backend/internal/delivery/api/leadserviceserver"
 	"github.com/shimozukuri/ergoryth/backend/internal/delivery/api/leadserviceserver/mocks"
+	grpcserver "github.com/shimozukuri/ergoryth/backend/internal/delivery/grpc/server"
 	"github.com/shimozukuri/ergoryth/backend/internal/domain/entity/lead"
 	leadsv1 "github.com/shimozukuri/ergoryth/backend/internal/generated/pb/ergoryth/leads/v1"
 	"github.com/stretchr/testify/assert"
@@ -36,7 +39,11 @@ func newTestClient(
 ) leadsv1.LeadServiceClient {
 	t.Helper()
 
-	server, err := New(0, service)
+	log := slog.New(
+		slog.NewTextHandler(io.Discard, nil),
+	)
+
+	server, err := grpcserver.New(log, 0, service)
 	require.NoError(t, err)
 
 	listener := bufconn.Listen(1024 * 1024)

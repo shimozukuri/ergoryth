@@ -14,7 +14,47 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/shimozukuri/ergoryth/backend/internal/delivery/http/middleware"
+	"github.com/stretchr/testify/assert"
+	"golang.org/x/time/rate"
 )
+
+func TestRateLimit(t *testing.T) {
+	limiter := rate.NewLimiter(0, 2)
+
+	calls := 0
+
+	handler := middleware.RateLimit(limiter)(
+		http.HandlerFunc(func(
+			w http.ResponseWriter,
+			r *http.Request,
+		) {
+			calls++
+			w.WriteHeader(http.StatusOK)
+		}),
+	)
+
+	expectedStatuses := []int{
+		http.StatusOK,
+		http.StatusOK,
+		http.StatusTooManyRequests,
+	}
+
+	for _, expectedStatus := range expectedStatuses {
+		req := httptest.NewRequest(
+			http.MethodPost,
+			"/api/v1/leads",
+			nil,
+		)
+
+		recorder := httptest.NewRecorder()
+
+		handler.ServeHTTP(recorder, req)
+
+		assert.Equal(t, expectedStatus, recorder.Code)
+	}
+
+	assert.Equal(t, 2, calls)
+}
 
 func TestRequestID(t *testing.T) {
 	tests := []struct {

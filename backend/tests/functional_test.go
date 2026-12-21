@@ -57,8 +57,13 @@ func newHTTPExpect(
 		slog.NewTextHandler(io.Discard, nil),
 	)
 
+	ping := func(_ context.Context) error {
+		return nil
+	}
+
 	server, err := httpserver.New(
 		log,
+		ping,
 		0,
 		5*time.Second,
 		10*time.Second,

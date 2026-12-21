@@ -4,9 +4,11 @@ package server_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -16,8 +18,10 @@ import (
 	"github.com/shimozukuri/ergoryth/backend/internal/application/service/lead/command/createlead"
 	"github.com/shimozukuri/ergoryth/backend/internal/delivery/api/leadserviceserver"
 	"github.com/shimozukuri/ergoryth/backend/internal/delivery/api/leadserviceserver/mocks"
+	httpserver "github.com/shimozukuri/ergoryth/backend/internal/delivery/http/server"
 	"github.com/shimozukuri/ergoryth/backend/internal/domain/entity/lead"
 	leadsv1 "github.com/shimozukuri/ergoryth/backend/internal/generated/pb/ergoryth/leads/v1"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -33,7 +37,17 @@ func newTestHTTPServer(
 ) *httptest.Server {
 	t.Helper()
 
-	server, err := New(
+	log := slog.New(
+		slog.NewTextHandler(io.Discard, nil),
+	)
+
+	ping := func(_ context.Context) error {
+		return nil
+	}
+
+	server, err := httpserver.New(
+		log,
+		ping,
 		0,
 		5*time.Second,
 		10*time.Second,
@@ -298,4 +312,75 @@ func TestServer_CreateLead_MethodNotAllowed(t *testing.T) {
 		mock.Anything,
 		mock.Anything,
 	)
+}
+
+func TestServer_HealthChecks(t *testing.T) {
+	tests := []struct {
+		name           string
+		path           string
+		pingErr        error
+		expectedStatus int
+		expectedCalls  int
+	}{
+		{
+			name:           "liveness",
+			path:           "/healthz",
+			pingErr:        errors.New("postgres unavailable"),
+			expectedStatus: http.StatusOK,
+			expectedCalls:  0,
+		},
+		{
+			name:           "readiness success",
+			path:           "/readyz",
+			expectedStatus: http.StatusOK,
+			expectedCalls:  1,
+		},
+		{
+			name:           "readiness unavailable",
+			path:           "/readyz",
+			pingErr:        errors.New("postgres unavailable"),
+			expectedStatus: http.StatusServiceUnavailable,
+			expectedCalls:  1,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			log := slog.New(
+				slog.NewTextHandler(io.Discard, nil),
+			)
+
+			calls := 0
+
+			ping := func(_ context.Context) error {
+				calls++
+				return tt.pingErr
+			}
+
+			srv, err := httpserver.New(
+				log,
+				ping,
+				0,
+				time.Second,
+				time.Second,
+				time.Second,
+				time.Second,
+				&leadsv1.UnimplementedLeadServiceServer{},
+			)
+			require.NoError(t, err)
+
+			req := httptest.NewRequest(
+				http.MethodGet,
+				tt.path,
+				nil,
+			)
+
+			recorder := httptest.NewRecorder()
+
+			srv.Server.Handler.ServeHTTP(recorder, req)
+
+			assert.Equal(t, tt.expectedStatus, recorder.Code)
+			assert.Equal(t, tt.expectedCalls, calls)
+		})
+	}
 }

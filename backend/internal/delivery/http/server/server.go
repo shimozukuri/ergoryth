@@ -14,6 +14,7 @@ import (
 	"github.com/not-for-prod/clay/transport"
 	"github.com/shimozukuri/ergoryth/backend/internal/delivery/http/middleware"
 	leadsv1 "github.com/shimozukuri/ergoryth/backend/internal/generated/pb/ergoryth/leads/v1"
+	"golang.org/x/time/rate"
 )
 
 type Server struct {
@@ -22,6 +23,7 @@ type Server struct {
 
 func New(
 	log *slog.Logger,
+	ping func(context.Context) error,
 	port int32,
 	readHeaderTimeout time.Duration,
 	readTimeout time.Duration,
@@ -47,26 +49,43 @@ func New(
 		transport.WithUnaryInterceptor(interceptor),
 	)
 
-	mux := runtime.NewServeMux(
+	gatewayMux := runtime.NewServeMux(
 		runtime.WithErrorHandler(ErrorHandler),
-	)
-
-	handler := middleware.ChainMiddlewares(
-		mux,
-		middleware.RequestID(),
-		middleware.Logger(log),
-		middleware.Trace(),
 	)
 
 	if err := serviceDesc.RegisterHTTP(
 		context.Background(),
-		mux,
+		gatewayMux,
 	); err != nil {
 		return nil, fmt.Errorf(
 			"register http handlers: %w",
 			err,
 		)
 	}
+
+	limiter := rate.NewLimiter(
+		rate.Every(time.Second),
+		5,
+	)
+
+	httpMux := http.NewServeMux()
+
+	httpMux.HandleFunc("GET /healthz", healthHandler)
+	httpMux.HandleFunc("GET /readyz", readinessHandler(ping))
+
+	httpMux.Handle(
+		"POST /api/v1/leads",
+		middleware.RateLimit(limiter)(gatewayMux),
+	)
+
+	httpMux.Handle("/", gatewayMux)
+
+	handler := middleware.ChainMiddlewares(
+		httpMux,
+		middleware.RequestID(),
+		middleware.Logger(log),
+		middleware.Trace(),
+	)
 
 	return &Server{
 		Server: &http.Server{
@@ -82,6 +101,7 @@ func New(
 
 func NewServerMust(
 	log *slog.Logger,
+	ping func(context.Context) error,
 	port int32,
 	readHeaderTimeout time.Duration,
 	readTimeout time.Duration,
@@ -91,6 +111,7 @@ func NewServerMust(
 ) *Server {
 	server, err := New(
 		log,
+		ping,
 		port,
 		readHeaderTimeout,
 		readTimeout,
