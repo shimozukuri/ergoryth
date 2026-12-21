@@ -34,8 +34,9 @@ backend-tests-functional:
 	@cd ./backend && go test -tags=functional ./...
 
 backend-tests:
-	@$(MAKE) integration-tests-run
-	@$(MAKE) unit-tests-run
+	@$(MAKE) backend-tests-unit
+	@$(MAKE) backend-tests-integration
+	@$(MAKE) backend-tests-functional
 
 env-up:
 	@$(COMPOSE) up -d ergoryth-postgres
