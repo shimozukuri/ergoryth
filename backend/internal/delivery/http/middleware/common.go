@@ -8,11 +8,38 @@ import (
 	"github.com/google/uuid"
 	"github.com/shimozukuri/ergoryth/backend/internal/delivery/http/response"
 	"github.com/shimozukuri/ergoryth/backend/internal/infrastructure/logger"
+	"golang.org/x/time/rate"
 )
 
 var (
 	RequestIDKey = "X-Request-Id"
 )
+
+func RateLimit(limiter *rate.Limiter) Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(
+			w http.ResponseWriter,
+			r *http.Request,
+		) {
+			if !limiter.Allow() {
+				w.Header().Set(
+					"Content-Type",
+					"application/json",
+				)
+
+				w.WriteHeader(http.StatusTooManyRequests)
+
+				_, _ = w.Write([]byte(
+					`{"code":8,"message":"too many requests"}`,
+				))
+
+				return
+			}
+
+			next.ServeHTTP(w, r)
+		})
+	}
+}
 
 func RequestID() Middleware {
 	return func(next http.Handler) http.Handler {

@@ -15,4 +15,10 @@ type DBTX interface {
 		query string,
 		args ...any,
 	) (pgconn.CommandTag, error)
+
+	Query(
+		ctx context.Context,
+		query string,
+		args ...any,
+	) (pgx.Rows, error)
 }

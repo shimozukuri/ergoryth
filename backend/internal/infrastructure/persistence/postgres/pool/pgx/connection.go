@@ -73,6 +73,18 @@ func (p *Executor) WithTx(tx pgx.Tx) *Executor {
 	}
 }
 
+func (p *Executor) Ping(ctx context.Context) error {
+	err := p.pool.Ping(ctx)
+	if err != nil {
+		return fmt.Errorf(
+			"ping postgres: %w",
+			err,
+		)
+	}
+
+	return nil
+}
+
 func (p *Executor) Close() {
 	if p == nil || p.pool == nil {
 		return
