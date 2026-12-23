@@ -2,10 +2,11 @@ export MSYS_NO_PATHCONV := 1
 
 COMPOSE := docker compose --env-file .env.prod -f deploy/docker-compose.prod.yaml
 
-.PHONY: up down restart build status logs config port-forwarder port-close
+.PHONY: up down restart pull status logs config port-forwarder port-close
 
 up:
-	@$(COMPOSE) up -d --build
+	@$(COMPOSE) pull
+	@$(COMPOSE) up -d --no-build
 
 down:
 	@$(COMPOSE) --profile tools down
@@ -13,8 +14,8 @@ down:
 restart:
 	@$(COMPOSE) restart
 
-build:
-	@$(COMPOSE) build
+pull:
+	@$(COMPOSE) pull
 
 status:
 	@$(COMPOSE) ps -a
