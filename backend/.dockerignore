@@ -1,0 +1,14 @@
+.git
+.idea
+.vscode
+
+.env
+.env.*
+
+bin/
+coverage/
+*.exe
+*.log
+
+**/*_test.go
+**/mocks/

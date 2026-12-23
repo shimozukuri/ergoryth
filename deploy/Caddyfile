@@ -1,0 +1,13 @@
+{$CADDY_SITE_ADDRESS} {
+    handle /api/* {
+        reverse_proxy ergoryth-backend:{$HTTP_PORT}
+    }
+
+    handle /healthz {
+        reverse_proxy ergoryth-backend:{$HTTP_PORT}
+    }
+
+    handle {
+        respond 404
+    }
+}
