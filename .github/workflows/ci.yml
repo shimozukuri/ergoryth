@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - master
+
+  push:
+    branches:
+      - master
+
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Setup environment
+        run: cp .env.example .env
+
+      - name: Run unit tests
+        run: make backend-tests-unit
+
+      - name: Start PostgreSQL
+        run: make env-up
+
+      - name: Apply migrations
+        run: make migrate-up
+
+      - name: Open PostgreSQL port forwarder
+        run: make env-port-forwarder
+
+      - name: Run integration tests
+        run: make backend-tests-integration
+
+      - name: Run functional tests
+        run: make backend-tests-functional
+
+      - name: Stop environment
+        if: always()
+        run: docker compose --env-file .env -f deploy/docker-compose.yaml --profile tools down
