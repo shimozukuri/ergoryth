@@ -32,10 +32,7 @@ services:
     restart: "no"
 
   ergoryth-backend:
-    build:
-      context: ../backend
-      dockerfile: Dockerfile
-    image: ergoryth-backend:local
+    image: ghcr.io/shimozukuri/ergoryth:${APP_VERSION}
     env_file:
       - ../.env.prod
     depends_on:
