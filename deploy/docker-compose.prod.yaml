@@ -1,0 +1,88 @@
+name: ergoryth-prod
+
+services:
+  ergoryth-postgres:
+    image: postgres:18-bookworm
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    restart: unless-stopped
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ergoryth-postgres-migrate:
+    image: migrate/migrate:v4.19.1
+    volumes:
+      - ../backend/migrations:/migrations:ro
+    command:
+      - "-path"
+      - "/migrations"
+      - "-database"
+      - "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@ergoryth-postgres:${POSTGRES_PORT}/${POSTGRES_DB}?sslmode=disable"
+      - "up"
+    depends_on:
+      ergoryth-postgres:
+        condition: service_healthy
+    restart: "no"
+
+  ergoryth-backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    image: ergoryth-backend:local
+    env_file:
+      - ../.env.prod
+    depends_on:
+      ergoryth-postgres:
+        condition: service_healthy
+      ergoryth-postgres-migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:${HTTP_PORT}/readyz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+
+  port-forwarder:
+    image: alpine/socat:1.8.1.3
+    command: tcp-listen:5432,fork,reuseaddr tcp-connect:ergoryth-postgres:${POSTGRES_PORT}
+    ports:
+      - "127.0.0.1:15432:5432"
+    depends_on:
+      ergoryth-postgres:
+        condition: service_healthy
+    profiles:
+      - tools
+    restart: "no"
+
+  ergoryth-caddy:
+    image: caddy:2-alpine
+    environment:
+      CADDY_SITE_ADDRESS: ${CADDY_SITE_ADDRESS}
+      HTTP_PORT: ${HTTP_PORT}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      ergoryth-backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+  
